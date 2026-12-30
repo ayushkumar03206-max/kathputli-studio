@@ -1,0 +1,132 @@
+// "Jaldi video": a few questions, then a finished video with voice. The result opens in the editor.
+'use strict';{
+const wz=document.getElementById('wz'),q=s=>wz.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+// id: [name, engine voice, pitch]
+const VOICES={h_f1:['Ladki 1','hf_alpha',1],h_f2:['Ladki 2','hf_beta',1],h_m1:['Ladka 1','hm_omega',1],h_m2:['Ladka 2','hm_psi',1],c_f:['Cartoon ladki','hf_alpha',1.14],c_f2:['Madam','hf_beta',.95],c_m:['Cartoon ladka','hm_omega',1.14],c_d:['Dadaji jaisi, bhaari','hm_omega',.87],c_u:['Uncle jaisi','hm_psi',.92],c_k:['Bachcha','hf_beta',1.3],c_r:['Robot jaisi','hm_psi',1.2]};
+const DEF={aarohi:'c_f',meera:'c_f2',kabir:'c_m',raghav:'h_m2',dadaji:'c_d',harpreet:'c_u',chhotu:'c_k',bolt:'c_r'};
+const vopts=(cur,me)=>Object.entries(VOICES).map(([k,v])=>`<option value="${k}" ${k===cur?'selected':''}>${v[0]}</option>`).join('')+(me?`<option value="me" ${cur==='me'?'selected':''}>Meri apni awaaz</option>`:'');
+const vof=w=>S.voices[w]||DEF[w]||'h_m2';
+const STEPS=['Video kis baare mein hai?','Topic chuno','Video ka maksad kya hai?','Character chuno','Awaaz aur size'];
+let S={step:0,niche:'',topic:0,title:'',pts:'',goal:'sikhana',brand:'',contact:'',cast:['aarohi'],voice:'tts',voices:{},ratio:'9:16',lines:null},run=0,url;
+const phone=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+const own=()=>S.niche==='own',N=()=>NICHES[S.niche];
+const PROMPT=()=>`Mujhe "${S.title||'[apna topic]'}" par ek 30 second ke video ki script chahiye. Hindi (देवनागरी) mein likho. Sirf 3 se 5 line do, har line alag line par. Har line is tarah ho: chhota title: ek chhota vaakya jo bola jayega. Koi number, bullet, emoji ya extra baat mat likhna.`;
+
+/* ----- script: list of {k:kind, big:screen text, say, icon, ...} ----- */
+const ORD=['पहला','दूसरा','तीसरा','चौथा','पाँचवाँ','छठा','सातवाँ','आठवाँ'];
+function script(){
+  const L=[],b=S.brand.trim();
+  if(own()){const title=S.title.trim()||'नमस्ते';L.push({k:'hook',big:title,say:title});
+    S.pts.split('\n').map(x=>x.replace(/^[\s\d.)*•-]+(?=\S)/,'').trim()).filter(Boolean).slice(0,8).forEach(x=>{x=x.slice(0,240);const m=x.match(/^([^:]{2,40}):\s*(.+)$/),w=x.split(' ');L.push({k:'pt',big:m?m[1]:w.length>6?w.slice(0,5).join(' ')+'...':x,say:m?m[1]+'. '+m[2]:x,icon:['bulb','star','check'][L.length%3]})})}
+  else{const n=N(),[t,h,p,moral]=n.t[S.topic];L.push({k:'hook',big:t,say:h});
+    if(n.quiz)p.forEach((x,i)=>{const[qs,A,B,C,r]=x.split('|');L.push({k:'q',big:qs,opt:[A,B,C],r,say:qs});L.push({k:'a',big:'सही जवाब: '+r,opt:[A,B,C],r,say:'सही जवाब है, '+{A,B,C}[r]+'!'})});
+    else p.forEach((x,i)=>{const[a,s,ic]=x.split('|');L.push({k:'pt',big:a,say:n.story?s:ORD[i]+', '+s,icon:ic})});
+    if(moral)L.push({k:'pt',big:'कहानी की सीख',say:moral,icon:'heart'})}
+  const g=PURPOSES[S.goal];L.push({k:'end',big:g[2],say:g[3](b),sub:[b,S.goal==='bechna'?S.contact.trim():''].filter(Boolean).join('\n')});return L;
+}
+
+/* ----- scenes ----- */
+const wrap=(s,n)=>{const o=[''];for(const w of s.split(' ')){if((o.at(-1)+' '+w).trim().length>n&&o.at(-1))o.push(w);else o[o.length-1]=(o.at(-1)+' '+w).trim()}return o};
+function caption(say,st,len,y){const parts=wrap(say,24),tot=parts.join('').length;let a=st;return parts.map(p=>{const d=len*p.length/tot,i=Tx(p,a,a+d,.5,y,{style:'box',bg:'#2a1020',color:'#ffffff',size:60,in:'none'});a+=d;return i})}
+const fit=(s,z,min)=>Math.max(min,Math.min(z,Math.round(z*15/Math.max(15,s.length))));
+function build(L,clips){
+  const A={},c=own()?'#d81b60':N().c,bg=own()?'office':N().bg,scenes=L.map((l,i)=>{
+    const who=S.cast[i%S.cast.length],clip=clips[i],len=clip?clip.dur:Math.max(1.8,l.say.length*.085),q=l.k==='q',st=.3,D=Math.round((st+len+(q?3.4:l.k==='end'?1:.45))*20)/20,it=[],X=S.cast.length>1?[.3,.72]:[.5];
+    const items=[];
+    const big=(y,o={})=>Tx(l.big,0,D,.5,y,{size:fit(l.big,128,70),in:'words',...o});
+    if(l.k==='hook'||l.k==='end'){items.push(big(.17,l.k==='end'?{color:'#ffc400'}:{}));if(l.sub)items.push(Tx(l.sub,.4,D,.5,.275,{style:'box',size:72,bg:'#ffffff',color:'#2a1020'}))}
+    if(l.k==='pt'){items.push(I('shape',0,D,.5,.165,{shape:'box',color:'#ffffff',scale:1.75}),Tx(l.big,.1,D,.5,.168,{style:'plain',color:c,size:fit(l.big,100,58)}));if(ICONS[l.icon])items.push(Ic(l.icon,.6,D,.8,.47,{heart:'#e91e63',cross:'#d32f2f',check:'#2e7d32',star:'#ffb300',bulb:'#ffb300',trophy:'#ffb300',fire:'#ff6d00',rupee:'#2e7d32',bell:'#ffb300'}[l.icon]||c,{scale:1.05}))}
+    if(q||l.k==='a'){items.push(Tx(q?wrap(l.big,21).join('\n'):l.big,0,D,.5,.19,{size:q?72:104,in:q?'words':'pop',color:q?'#ffffff':'#ffc400'}));'ABC'.split('').forEach((k,n)=>{const ok=l.r===k,a=!q;items.push(Tx(k+') '+l.opt[n],q?.4+n*.2:0,D,.5,.32+n*.078,{style:'box',size:64,color:a&&ok?'#ffffff':'#2a1020',bg:a?(ok?'#2e7d32':'#e8c9d5'):'#ffffff',in:q?'left':ok?'pop':'none'}))})}
+    const chars=l.k==='pt'||q||l.k==='a'?[who]:S.cast,sx=q||l.k==='a'?.3:l.k==='pt'?.4:null;let sp='';
+    chars.forEach((w,n)=>{const talk=w===who,ch=Ch(w,0,D,sx??X[n],.87,talk?[[0,l.k==='hook'?'wave':l.k==='a'?'jump':'talk'],...(l.k==='hook'||l.k==='a'?[[1,'talk']]:[]),[Math.max(1.1,st+len-.1),q?'think':l.k==='end'?'happy':l.k==='a'?'clap':'idle']]:[[0,'idle'],[1,l.k==='end'?'clap':'idle']],{scale:q||l.k==='a'?1:l.k==='pt'?1.15:chars.length>1?1.05:1.25});if(talk)sp=ch.id;items.push(ch)});
+    if(q){items.push(I('timer',st+len,st+len+3,.74,.72,{color:'#d81b60',scale:1.2}));for(let k=0;k<3;k++)items.push(Fx('tick',st+len+k))}
+    else if(l.k==='a')items.push(Ic('check',.2,D,.8,.66,'#2e7d32',{scale:1.1}));
+    else items.push(...caption(l.say,st,len,l.k==='pt'?.315:.36));
+    items.push(Fx(l.k==='hook'?'whoosh':l.k==='end'||l.k==='a'?'tada':'pop',0,{vol:l.k==='pt'||q?.5:.35}));
+    if(clip){const id=uid();A[id]=clip.url;items.push(I('audio',st,st+clip.dur,0,0,{asset:id,name:'Awaaz '+(i+1),vol:1,off:0,speaker:sp}))}
+    return Sc(l.k==='hook'||l.k==='end'?(own()||!N().quiz?'plain':'stage'):bg,D,items,{bgC:l.k==='end'?'#d81b60':c,trans:i?(l.k==='a'?'none':'slide'):'none'});
+  });
+  const p=Pr((own()?S.title.trim():N().t[S.topic][0]).slice(0,50)||'Mera video',scenes);if(S.ratio!=='9:16')refit(p,S.ratio);return[p,A];
+}
+
+/* ----- voice ----- */
+let wk,jobs={},nid=0,onProg=()=>{};
+function worker(){if(wk)return wk;wk=new Worker('tts-worker.js',{type:'module'});wk.onmessage=e=>{const d=e.data;if(d.id===undefined){onProg(d);return}const j=jobs[d.id];delete jobs[d.id];if(j)d.error?j[1](Error(d.error)):j[0](d)};wk.onerror=e=>{const j=Object.values(jobs);jobs={};wk=null;j.forEach(x=>x[1](Error(e.message||'worker')))};return wk}
+const kill=()=>{wk?.terminate();wk=null;const j=Object.values(jobs);jobs={};j.forEach(x=>x[1](Error('cancel')))};
+const speak=(text,voice,speed)=>new Promise((y,n)=>{const id=nid++;jobs[id]=[y,n];worker().postMessage({id,text,voice,speed})});
+function wav(pcm,rate){const b=new ArrayBuffer(44+pcm.length*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+pcm.length*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,pcm.length*2,true);let m=.05;for(const x of pcm)m=Math.max(m,Math.abs(x));for(let i=0;i<pcm.length;i++)v.setInt16(44+i*2,pcm[i]/m*29000,true);return new Blob([b],{type:'audio/wav'})}
+async function tts(text,id){const[,v,k]=VOICES[id]||VOICES.h_m2,r=await speak(speakable(text),v,1.04/k),rate=Math.round(r.rate*k);return{dur:r.pcm.length/rate,blob:wav(r.pcm,rate)}}
+const voiceFor=async(l,i)=>{const r=await tts(l.say,vof(S.cast[i%S.cast.length]));return{dur:r.dur,url:await KP.toURL(r.blob)}};
+const mine=i=>S.voice==='rec'||(S.voice==='tts'&&vof(S.cast[i%S.cast.length])==='me');
+KP.tts=(text,id,prog)=>{onProg=prog||(()=>{});return tts(text,id)};KP.vopts=vopts;KP.defv=n=>DEF[Object.keys(CAST).find(k=>CAST[k].name===n)]||'h_m2';
+
+/* ----- screens ----- */
+const head=(t,d,n)=>`<div class="top">${n===undefined?'':`<div class="dots">${STEPS.map((_,i)=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`}<h2 id="wzh">${t}</h2>${d?`<p>${d}</p>`:''}</div>`;
+const pk=(attr,on,a,b='')=>`<button ${attr} aria-pressed="${!!on}">${a}${b?`<small>${b}</small>`:''}</button>`;
+function show(){const i=S.step;let h='';
+  if(i===0)h=`<div class="pick">${pk('data-n="own"',own(),'Apna topic','Khud likho, kuch bhi')}${Object.entries(NICHES).map(([k,n])=>pk(`data-n="${k}"`,S.niche===k,n.n,n.d)).join('')}</div>`;
+  if(i===1)h=own()?`<label class="big" for="w-title">Video ka title</label><input type="text" id="w-title" maxlength="70" value="${E(S.title)}" placeholder="जैसे: घर पर गुलाब कैसे उगाएँ"><label class="big" for="w-pts">Video mein kya bolna hai?</label><textarea id="w-pts" rows="6" maxlength="1500" placeholder="हर बात अलग लाइन में लिखो&#10;मिट्टी: गमले में अच्छी मिट्टी भरो&#10;धूप: रोज़ धूप में रखो">${E(S.pts)}</textarea><p class="soft">3 se 5 line kaafi hain. देवनागरी mein likhoge to awaaz sabse saaf aayegi.</p><button data-x="copy">Script nahi hai? AI se likhwane ka prompt copy karo</button><p class="soft" style="margin-top:6px">Prompt ko ChatGPT, Gemini ya Claude mein daalo, phir jawab yahan paste karo.</p>`:`<div class="pick" style="grid-template-columns:1fr">${N().t.map((t,k)=>pk(`data-t="${k}"`,S.topic===k,E(t[0]),E(t[1]))).join('')}${pk('data-n="own"',false,'Is niche par apna topic likhna hai')}</div>`;
+  if(i===2)h=`<div class="pick">${Object.entries(PURPOSES).map(([k,p])=>pk(`data-g="${k}"`,S.goal===k,p[0],p[1])).join('')}</div><label class="big" for="w-brand">Channel, page ya business ka naam (chaho to)</label><input type="text" id="w-brand" maxlength="40" value="${E(S.brand)}">${S.goal==='bechna'?`<label class="big" for="w-con">Phone number ya website (chaho to)</label><input type="text" id="w-con" maxlength="50" value="${E(S.contact)}"><p class="soft" style="margin-top:6px">Yeh video mein sabko dikhega.</p>`:''}`;
+  if(i===3)h=`<p>1 ya 2 character chuno. Do honge to baari baari bolenge.</p><div class="pick ch">${Object.keys(CAST).map(k=>pk(`data-c="${k}"`,S.cast.includes(k),`<canvas width="150" height="180"></canvas>${CAST[k].name}`)).join('')}</div>`;
+  if(i===4){S.lines=S.lines||script();h=`<div class="pick">${pk('data-v="tts"',S.voice==='tts','App bolega','11 awaazon mein se chuno')}${pk('data-v="rec"',S.voice==='rec','Meri apni awaaz','Record karo ya file daalo')}${pk('data-v="none"',S.voice==='none','Bina awaaz','Sirf text aur sound effect')}</div>${S.voice==='tts'?S.cast.map(w=>`<div class="f" style="grid-template-columns:96px minmax(0,1fr) 76px;font-size:16px"><label for="w-v-${w}">${CAST[w].name}</label><select id="w-v-${w}" data-vc="${w}">${vopts(vof(w),true)}</select><button data-hear="${w}">Suno</button></div>`).join('')+'<p class="soft" id="w-vs" role="status">Pehli baar awaaz download hogi, karib 100 MB. WiFi par karna achha rahega.</p>':''}<label class="big">Kahan dalna hai?</label><div class="pick">${pk('data-r="9:16"',S.ratio==='9:16','Shorts, Reels','Khada 9:16')}${pk('data-r="16:9"',S.ratio==='16:9','YouTube','Aada 16:9')}${pk('data-r="1:1"',S.ratio==='1:1','Post','Chaukor 1:1')}</div><details><summary>Script dekho ya badlo</summary>${S.lines.map((l,n)=>`<textarea id="w-l${n}" data-l="${n}" rows="2" maxlength="260" aria-label="Line ${n+1}">${E(l.say)}</textarea>`).join('')}</details>`}
+  wz.innerHTML=head(STEPS[i],i?i===4?LIMIT.text():'':'5 chhote sawaal, phir aapka poora video taiyar. '+LIMIT.text(),i)+`<div class="mid">${h}</div><div class="bot">${i?'<button data-x="back">Peeche</button>':'<button data-x="close">Khud se banaunga</button>'}<button class="go" data-x="next">${i===4?'Poora video banao':'Aage'}</button></div>`;
+  for(const b of wz.querySelectorAll('[data-c]')){const g=b.querySelector('canvas').getContext('2d'),k=CAST[b.dataset.c].look;g.translate(75,174);g.scale(.37,.37);if(k.size==='chhota')g.scale(1.12,1.12);drawChar(g,k,charPose({acts:[{t:0,a:S.cast.includes(b.dataset.c)?'happy':'idle'}]},.1),1,null)}
+  q('.mid').scrollTop=0;
+}
+function open(){KP.halt();run++;if(!wz.open)wz.showModal();S.step=0;S.lines=null;show()}
+wz.addEventListener('input',e=>{const d=e.target;if(d.id==='w-title')S.title=d.value;if(d.id==='w-pts')S.pts=d.value;if(d.id==='w-brand')S.brand=d.value;if(d.id==='w-con')S.contact=d.value;if(d.dataset.vc){S.voices[d.dataset.vc]=d.value;return}if(d.type==='file')return;if(d.dataset.l)S.lines[d.dataset.l].say=d.value;else S.lines=null});
+wz.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.n){S.niche=d.n;S.topic=0;S.lines=null;S.step=1;if(d.n==='kahani')S.cast=['dadaji'];if(d.n==='quiz')S.cast=['bolt'];show()}
+  if(d.t){S.topic=+d.t;S.lines=null;S.step=2;show()}
+  if(d.g){S.goal=d.g;S.lines=null;show()}
+  if(d.c){S.cast=S.cast.includes(d.c)?S.cast.filter(x=>x!==d.c):[...S.cast,d.c].slice(-2);show()}
+  if(d.v){S.voice=d.v;show()}if(d.r){S.ratio=d.r;for(const x of wz.querySelectorAll('[data-r]'))x.setAttribute('aria-pressed',x===b)}
+  if(d.hear)hear(d.hear,b);
+  if(d.x==='copy')navigator.clipboard.writeText(PROMPT()).then(()=>b.textContent='Copy ho gaya. Ab AI mein paste karo',()=>{q('.mid').insertAdjacentHTML('beforeend',`<textarea rows="5" readonly>${E(PROMPT())}</textarea>`)});
+  if(d.x==='close'||d.x==='edit'){run++;kill();KP.stop();wz.close()}
+  if(d.x==='back'){S.step--;show()}
+  if(d.x==='again')open();if(d.x==='plan')LIMIT.open();
+  if(d.x==='last'){run++;S.step=4;show()}
+  if(d.x==='novoice'){S.voice='none';go()}
+  if(d.x==='recme'){S.voice='rec';go()}
+  if(d.x==='stop'){run++;kill();KP.stop();S.step=4;show()}
+  if(d.x==='next'){if(S.step===0&&!S.niche)return KP.toast('Ek cheez chuno, ya "Apna topic" dabao.');if(S.step===1&&own()&&(!S.title.trim()||!S.pts.trim()))return KP.toast('Title aur kam se kam ek line likho.');if(S.step===3&&!S.cast.length)return KP.toast('Kam se kam ek character chuno.');if(S.step<4){S.step++;show()}else go()}
+});
+wz.addEventListener('cancel',e=>{e.preventDefault();if(q('[data-x=close],[data-x=edit]'))q('[data-x=close],[data-x=edit]').click()});
+let au;async function hear(w,b){const id=vof(w),m=q('#w-vs');if(id==='me'){m.textContent='Aapki awaaz: video banate samay line record karoge ya file daaloge.';return}
+  const me=run;b.disabled=true;m.textContent='Awaaz taiyar ho rahi hai';onProg=d=>{if(d.prog&&m.isConnected)m.textContent=`Download: ${(d.prog/1e6).toFixed(0)} / ${(d.total/1e6).toFixed(0)} MB, sirf pehli baar`;if(d.ready)m.textContent='Awaaz taiyar ho rahi hai'};
+  try{const r=await tts('नमस्ते! मैं आपके वीडियो में बोलूँगा, सुनो कैसी लग रही है।'.replace('बोलूँगा',/_f/.test(id)?'बोलूँगी':'बोलूँगा'),id);if(me!==run||!m.isConnected)return;au?.pause();au=new Audio(URL.createObjectURL(r.blob));m.textContent=VOICES[id][0]+' chal rahi hai';await au.play()}catch(x){if(m.isConnected)m.textContent=x?.name==='NotAllowedError'?'Taiyar hai. Suno phir se dabao.':'Awaaz nahi aa payi. Internet check karke phir try karo.'}b.disabled=false}
+const busy=(t,d,p)=>{if(!q('#w-p')){wz.innerHTML=head('Video ban raha hai','Yeh page khula rakho.')+`<div class="mid"><canvas id="w-a" width="420" height="380" style="display:block;margin:0 auto;width:min(300px,70%)"></canvas><p id="w-t" role="status" style="text-align:center;font-weight:700;font-size:19px;margin:0"></p><p id="w-d" class="soft" style="text-align:center"></p><progress id="w-p" max="1"></progress></div><div class="bot"><button data-x="stop">Roko</button></div>`;
+    const cv=q('#w-a'),t0=performance.now(),f=()=>{if(!cv.isConnected)return;const g=cv.getContext('2d'),t=(performance.now()-t0)/1000;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,420,380);S.cast.forEach((w,i)=>{g.setTransform(.72,0,0,.72,S.cast.length>1?120+i*180:210,360);drawChar(g,CAST[w].look,charPose({acts:[{t:0,a:'dance'}]},t+i*.4),t,null)});requestAnimationFrame(f)};f()}
+  q('#w-t').textContent=t;q('#w-d').textContent=d||'';const b=q('#w-p');if(p===undefined)b.removeAttribute('value');else b.value=p};
+const blocked=no=>{wz.innerHTML=head(no[0],E(no[1]))+`<div class="mid"><p>${no[2]==='long'?'"Peeche" jaakar script ki lines chhoti karo.':'Aapke purane video "Mere projects" mein hain.'}</p></div><div class="bot">${no[2]==='long'?'<button class="go" data-x="last">Peeche</button>':''}${LIMIT.active()?'':`<button class="${no[2]==='long'?'':'go'}" data-x="plan">₹${PLAN.price} ka plan dekho</button>`}<button data-x="close">Editor kholo</button></div>`};
+async function go(){const no=LIMIT.stop('',0);if(no)return blocked(no);const me=++run,L=(S.lines||script()).filter(l=>l.say.trim()),clips=[];S.lines=L;
+  try{
+    const my=L.map((_,i)=>i).filter(mine);for(const i of my){const c=await recordLine(L[i],my.indexOf(i),my.length,me);if(me!==run)return;clips[i]=c}
+    if(!await LIMIT.wait(n=>{busy(`Free video ${n} second mein shuru hoga`,'Paid plan mein video turant shuru hota hai.',1-n/PLAN.freeWait);if(!q('#w-pl'))q('.bot').insertAdjacentHTML('beforeend',`<button class="go" id="w-pl" data-x="plan">₹${PLAN.price} ka plan dekho</button>`)},()=>me!==run))return;q('#w-pl')?.remove();
+    if(S.voice==='tts'&&my.length<L.length){let n=0;onProg=d=>{if(me!==run)return;if(d.prog&&n===0)busy('Awaaz download ho rahi hai',`${(d.prog/1e6).toFixed(0)} / ${(d.total/1e6).toFixed(0)} MB. Sirf pehli baar.`,d.prog/d.total);if(d.ready&&n===0)busy('Awaaz taiyar ho rahi hai','')};
+      busy('Awaaz taiyar ho rahi hai','Pehli baar thoda time lagega.');
+      for(let i=0;i<L.length;i++){if(!clips[i])clips[i]=await voiceFor(L[i],i);if(me!==run)return;n++;busy('Character bol rahe hain',`${i+1} / ${L.length} line`,(i+1)/L.length*.5)}}
+  }catch(x){if(me!==run)return;console.error(x);wz.innerHTML=head('Awaaz nahi ban payi','Internet dheema ho sakta hai, ya phone mein jagah kam hai.')+`<div class="mid"><p>Aapki script taiyar hai. Ab aise bana sakte ho:</p><div class="pick" style="grid-template-columns:1fr">${pk('data-x="recme"',0,'Apni awaaz record karo','Ek ek line padhni hai')}${pk('data-x="novoice"',0,'Bina awaaz ke banao','Text aur sound effect rahenge')}${pk('data-x="last"',0,'Phir se try karo')}</div></div>`;return}
+  const[p,A]=build(L,clips);const len=p.scenes.reduce((a,s)=>a+s.dur,0),long=LIMIT.stop('',len);if(long)return blocked(long);KP.load(p,A);busy('Video ban raha hai','',.5);
+  let r;try{r=await KP.make(phone?2/3:1,k=>{if(me===run)busy('Video ban raha hai',Math.round(k*100)+'%',.5+k/2)})}catch(x){console.error(x)}
+  if(me!==run)return;
+  if(!r){wz.innerHTML=head('Video file nahi ban payi','Project taiyar hai aur editor mein khula hai.')+`<div class="mid"><p>Is phone ya browser mein MP4 nahi ban paya. Computer par Chrome ya Edge mein kholo, ya editor mein "Video download" se 720p try karo.</p></div><div class="bot"><button class="go" data-x="edit">Editor kholo</button></div>`;return}
+  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(r.blob);self.__last=r.blob;const f=new File([r.blob],KP.fname(r.ext),{type:r.blob.type.split(';')[0]}),sh=navigator.canShare?.({files:[f]});
+  wz.innerHTML=head('Aapka video taiyar hai',`${(r.blob.size/1e6).toFixed(1)} MB, bina watermark`)+`<div class="mid"><video controls playsinline src="${url}"></video>${r.note?`<p class="soft">${E(r.note)}</p>`:''}</div><div class="bot"><button class="go" id="w-dl">Download karo</button>${sh?'<button id="w-sh">Share karo</button>':''}<button data-x="edit">Edit karo</button><button data-x="again">Naya video</button></div>`;
+  q('#w-dl').onclick=()=>KP.give(KP.fname(r.ext),r.blob).catch(()=>KP.toast('Download nahi hua. Phir se dabao.'));if(sh)q('#w-sh').onclick=()=>navigator.share({files:[f]}).catch(()=>{});
+  q('video').play().catch(()=>{});
+}
+function recordLine(l,i,n,me){return new Promise((y,no)=>{let rec,clip,st,iv;
+  wz.innerHTML=head(`Line ${i+1} / ${n}`,'Record karo, ya is line ki audio file daalo.',4)+`<div class="mid"><div class="say">${E(l.say)}</div><p id="r-t" role="status" class="soft">Taiyar ho to record dabao.</p><audio id="r-a" controls hidden style="width:100%"></audio></div><div class="bot"><button data-x="stop">Peeche</button><button id="r-f">Audio file</button><input type="file" id="r-i" accept="audio/*" hidden><button id="r-b" class="go">Record karo</button><button id="r-n" class="go" hidden>Agli line</button></div>`;
+  q('#r-b').onclick=async()=>{if(rec){rec.stop();return}try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){q('#r-t').textContent='Mic ki permission nahi mili. Browser mein mic allow karo, ya Peeche jaakar doosri awaaz chuno.';return}
+    q('#r-f').disabled=true;const ch=[],t0=performance.now();rec=new MediaRecorder(st);rec.ondataavailable=e=>ch.push(e.data);iv=setInterval(()=>{if(me!==run){rec?.stop();return}q('#r-t').textContent='Recording: '+((performance.now()-t0)/1000).toFixed(1)+' s'},100);
+    rec.onstop=async()=>{clearInterval(iv);st.getTracks().forEach(t=>t.stop());const type=rec.mimeType;rec=null;if(me!==run)return;q('#r-f').disabled=false;take(new Blob(ch,{type}))};
+    rec.start();q('#r-b').textContent='Roko'};
+  q('#r-f').onclick=()=>q('#r-i').click();q('#r-i').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)take(f)};
+  async function take(blob){const u=await KP.toURL(blob);try{const b=await new OfflineAudioContext(1,1,48000).decodeAudioData(await(await fetch(u)).arrayBuffer());if(b.duration>60)throw 0;clip={url:u,dur:b.duration}}catch(e){q('#r-t').textContent='Yeh awaaz nahi chali. 1 minute se chhoti rakho aur dobara karo.';q('#r-b').textContent='Record karo';return}
+      q('#r-t').textContent='Sun lo. Theek ho to agli line par jao.';q('#r-a').src=u;q('#r-a').hidden=false;q('#r-n').hidden=false;q('#r-n').textContent=i===n-1?'Video banao':'Agli line';q('#r-b').textContent='Dobara record';q('#r-b').classList.remove('go')}
+  q('#r-n').onclick=()=>y(clip)})}
+document.getElementById('quick').onclick=open;
+LIMIT.ready.then(open);
+}

@@ -94,7 +94,7 @@ function panel(){
   if(tab==='bg')H=`<h2>Is scene ka background</h2><div class="grid">${Object.keys(BGS).map(k=>cell(`data-bg="${k}"`,126,224,BGS[k])).join('')}</div>${btn('data-up="bg"','Apni photo lagao')}`;
   if(tab==='text')H=`<h2>Text jodo</h2><div class="two">${btn('data-add="title"','Bada title')}${btn('data-add="box"','Dabbe wala')}${btn('data-add="words"','Ek-ek shabd')}${btn('data-add="type"','Typing')}${btn('data-add="bubble"','Bolne ka bubble')}${btn('data-add="timer"','Ulti ginti')}</div><p class="soft">Hindi aur English dono chalte hain.</p>`;
   if(tab==='pic')H=`<h2>Icon</h2><div class="grid">${Object.keys(ICONS).map(k=>cell(`data-icon="${k}"`,100,100,ICONS[k][0])).join('')}</div><h2>Shape</h2><div class="grid">${Object.keys(SHAPES).map(k=>cell(`data-shape="${k}"`,140,90,SHAPES[k])).join('')}</div>${btn('data-up="img"','Apni photo ya logo jodo')}`;
-  if(tab==='aud')H=`<h2>Apni awaaz</h2><p class="soft">Character ke honth awaaz ke saath hilenge.</p><div class="two">${btn('id="rec"',rec?'Recording roko':'Record karo','class="go"')}${btn('data-up="voice"','Audio file')}</div><p class="soft" id="recs" role="status"></p><hr><h2>Sound effect</h2><div class="two">${Object.keys(SFX).map(k=>btn(`data-sfx="${k}"`,SFX[k][0])).join('')}</div><hr><h2>Background music</h2>${P.music?`<div class="f"><label for="mv">Volume</label><input type="range" id="mv" min="0" max="1" step=".05" value="${+P.music.vol}"></div>${btn('data-act="nomusic"','Music hatao')}`:btn('data-up="music"','Music file lagao')}<p class="soft" style="margin-top:8px">Wahi music lagao jise use karne ka haq ho.</p>`;
+  if(tab==='aud')H=`<h2>Likho, character bolega</h2><textarea id="tt" rows="2" maxlength="260" aria-label="Kya bolna hai" placeholder="यहाँ लिखो क्या बोलना है"></textarea><div class="two" style="margin-top:6px"><select id="tv" aria-label="Kaun si awaaz">${self.KP?.vopts?KP.vopts(ttv):''}</select>${btn('id="tb"','Bulwao','class="go"')}</div><p class="soft" id="ts" role="status"></p><hr><h2>Apni awaaz</h2><p class="soft">Character ke honth awaaz ke saath hilenge.</p><div class="two">${btn('id="rec"',rec?'Recording roko':'Record karo','class="go"')}${btn('data-up="voice"','Audio file')}</div><p class="soft" id="recs" role="status"></p><hr><h2>Sound effect</h2><div class="two">${Object.keys(SFX).map(k=>btn(`data-sfx="${k}"`,SFX[k][0])).join('')}</div><hr><h2>Background music</h2>${P.music?`<div class="f"><label for="mv">Volume</label><input type="range" id="mv" min="0" max="1" step=".05" value="${+P.music.vol}"></div>${btn('data-act="nomusic"','Music hatao')}`:btn('data-up="music"','Music file lagao')}<p class="soft" style="margin-top:8px">Wahi music lagao jise use karne ka haq ho.</p>`;
   $('panel').innerHTML=H;
   for(const b of $('panel').querySelectorAll('button')){const c=b.querySelector('canvas');if(!c)continue;const g=c.getContext('2d'),w=c.width,h=c.height,d=b.dataset;
     if(d.char){const s=.4*(CAST[d.char].look.size==='chhota'?1.1:1);g.translate(w/2,h-8);g.scale(s,s);drawChar(g,CAST[d.char].look,charPose({acts:[{t:0,a:'wave'}]},.3),1,null)}
@@ -115,7 +115,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(d.add){let y=.18;const ys=sc().items.filter(i=>i.type==='text'&&i.end>t).map(i=>i.y);while(y<.8&&ys.some(q=>Math.abs(q-y)<.08))y+=.1;const T={title:()=>Tx('Yahan likho',0,1,.5,y,{size:120}),box:()=>Tx('Yahan likho',0,1,.5,y,{style:'box',bg:'#d81b60'}),words:()=>Tx('Ek ek shabd aayega',0,1,.5,y,{in:'words'}),type:()=>Tx('Typing hota text',0,1,.5,y,{in:'type'}),bubble:()=>Bu('Namaste!',0,1,.5,.35,'left'),timer:()=>I('timer',0,1,.5,.5,{color:'#d81b60'})};add(T[d.add]());const q=$('p-text');if(q&&innerWidth>1080){q.focus();q.select()}}
   if(d.up){up=d.up;$(up==='bg'||up==='img'?'fimg':'faud').click()}
   if(d.act==='nomusic'){P.music=null;commit()}
-  if(b.id==='rec')record();
+  if(b.id==='rec')record();if(b.id==='tb')sayIt();
 });
 $('panel').addEventListener('input',e=>{if(e.target.id==='mv')P.music.vol=+e.target.value});$('panel').addEventListener('change',e=>{if(e.target.id==='mv')commit()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;panel()}});
@@ -125,7 +125,8 @@ async function useAudio(blob,name,kind,at){const id=uid();A[id]=await toURL(blob
   const s=sc(),st=r1(clamp(at??t,0,s.dur-.1)),need=Math.min(120,Math.ceil((st+b.duration)*10)/10);if(need>s.dur)setDur(s,need);const c=item()?.type==='char'?item():s.items.find(i=>i.type==='char');
   s.items.push({...I('audio',st,Math.min(s.dur,st+b.duration),0,0),asset:id,name,vol:1,off:0,speaker:c?.id||''});sel=s.items.at(-1).id;commit();toast(c?`Awaaz ${c.name} ke honthon se jud gayi.`:'Awaaz jud gayi.')}
 $('faud').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)useAudio(f,f.name.replace(/\.\w+$/,'').slice(0,30),up)};
-let rec=null;
+let rec=null,ttv='h_f1';
+async function sayIt(){const x=$('tt').value.trim(),v=$('tv').value,at=t,m=s=>{const e=$('ts');if(e)e.textContent=s};if(!x){m('Pehle likho ki kya bolna hai.');return}ttv=v;$('tb').disabled=true;m('Awaaz ban rahi hai');try{const r=await KP.tts(x,v,d=>{if(d.prog)m(`Download: ${(d.prog/1e6).toFixed(0)} / ${(d.total/1e6).toFixed(0)} MB, sirf pehli baar`);if(d.ready)m('Awaaz ban rahi hai')});await useAudio(r.blob,x.slice(0,24),'voice',at);m('Jud gayi. Purani awaaz ho to timeline se hata do.')}catch(e){m('Awaaz nahi ban payi. Internet check karo.')}if($('tb'))$('tb').disabled=false}
 async function record(){if(rec){rec.stop();return}let s;try{s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){toast(e.name==='NotFoundError'?'Mic nahi mila.':'Mic ki permission nahi mili. "Audio file" se awaaz daal sakte ho.');return}
   const ch=[],at=t,r=rec=new MediaRecorder(s),b0=performance.now();r.ondataavailable=e=>ch.push(e.data);const iv=setInterval(()=>{const m=$('recs');if(m)m.textContent='Recording chalu: '+((performance.now()-b0)/1000).toFixed(1)+' s'},100);r.onstop=async()=>{clearInterval(iv);s.getTracks().forEach(x=>x.stop());rec=null;await useAudio(new Blob(ch,{type:r.mimeType}),'Meri awaaz','voice',at);panel()};r.start();panel()}
 function setDur(s,d){const o=s.dur;s.dur=clamp(r1(d),.5,120);for(const i of s.items)if(i.type!=='audio'&&Math.abs(i.end-o)<.06)i.end=s.dur}
@@ -202,7 +203,7 @@ $('ratio').onclick=e=>{const r=e.target.dataset.r;if(r&&r!==P.ratio){stop();refi
 $('undo').onclick=()=>{stop();step(undo,redo)};$('redo').onclick=()=>{stop();step(redo,undo)};
 $('pp').onclick=()=>playing?stop():play();$('toStart').onclick=()=>{const p=playing;stop();si=0;t=0;ui();if(p)play()};
 $('safe').onclick=()=>{safe=!safe;$('safe').setAttribute('aria-pressed',safe);draw()};
-addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey,i=item();
+addEventListener('keydown',e=>{if(!P||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey,i=item();
   if(c&&k==='z'){e.preventDefault();stop();e.shiftKey?step(redo,undo):step(undo,redo)}else if(c&&k==='y'){e.preventDefault();stop();step(redo,undo)}else if(c&&k==='d'&&i){e.preventDefault();dup(i);commit()}
   else if(k===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();playing?stop():play()}else if((k==='delete'||k==='backspace')&&i){e.preventDefault();del();commit()}
   else if(k.startsWith('arrow')&&i&&i.type!=='audio'&&e.target===cv){e.preventDefault();const m=motion(i,t-i.start),s=e.shiftKey?.03:.006;place(i,m.x+(k==='arrowright'?s:k==='arrowleft'?-s:0),m.y+(k==='arrowdown'?s:k==='arrowup'?-s:0));commit()}});
@@ -219,11 +220,11 @@ $('fproj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 /* ----- MP4 export ----- */
 let cancel=false,busy=false;
 const RES={'1080':1,'720':2/3};
-$('export').onclick=()=>{stop();$('dxb').innerHTML=`<p>${esc(P.name)}: ${P.ratio}, ${total().toFixed(1)} second. Video aapke hi device par banega, bina watermark.</p><div class="f"><label for="q">Quality</label><select id="q"><option value="1080">Full HD 1080p</option><option value="720">HD 720p (jaldi banega)</option></select></div><div class="btns"><button class="go" id="mk">MP4 banao</button><button id="xx">Band karo</button></div>`;$('dx').showModal();$('xx').onclick=()=>$('dx').close();$('mk').onclick=()=>make($('q').value)};
+$('export').onclick=()=>{stop();const no=LIMIT.stop(P.id,total());if(no){$('dxb').innerHTML=`<h3 style="margin:0 0 6px">${no[0]}</h3><p>${esc(no[1])}</p><div class="btns"><button class="go" id="xp">₹${PLAN.price} ka plan</button><button id="xx">Theek hai</button></div>`;$('dx').showModal();$('xp').hidden=LIMIT.active();$('xp').onclick=()=>{$('dx').close();LIMIT.open()};$('xx').onclick=()=>$('dx').close();return}$('dxb').innerHTML=`<p>${esc(P.name)}: ${P.ratio}, ${total().toFixed(1)} second. Video aapke hi device par banega, bina watermark.</p><p class="soft">${LIMIT.text()}</p><div class="f"><label for="q">Quality</label><select id="q"><option value="1080">Full HD 1080p</option><option value="720">HD 720p (jaldi banega)</option></select></div><div class="btns"><button class="go" id="mk">MP4 banao</button><button id="xx">Band karo</button></div>`;$('dx').showModal();$('xx').onclick=()=>$('dx').close();$('mk').onclick=()=>make($('q').value)};
 $('dx').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
 async function make(q){busy=true;cancel=false;$('dxb').innerHTML='<p id="xs" role="status">Taiyari ho rahi hai</p><progress id="xp" max="1" value="0"></progress><p class="soft">Yeh tab khula rakho.</p><div class="btns"><button id="xc">Cancel</button></div>';$('xc').onclick=()=>cancel=true;
   const done=h=>{busy=false;$('dxb').innerHTML=h+'<button id="xx">Band karo</button></div>';$('xx').onclick=()=>$('dx').close()};
-  try{const r=await encode(RES[q],p=>{$('xp').value=p;$('xs').textContent='Video ban raha hai: '+Math.round(p*100)+'%'});if(!r){done('<p>Cancel ho gaya.</p><div class="btns">');return}
+  try{if(!await LIMIT.wait(n=>{$('xs').textContent=`Free video ${n} second mein shuru hoga. Paid plan mein turant.`},()=>cancel)){done('<p>Cancel ho gaya.</p><div class="btns">');return}const r=await encode(RES[q],p=>{$('xp').value=p;$('xs').textContent='Video ban raha hai: '+Math.round(p*100)+'%'});if(!r){done('<p>Cancel ho gaya.</p><div class="btns">');return}LIMIT.done(P.id,total());
     const u=URL.createObjectURL(r.blob);done(`<video controls playsinline src="${u}"></video><p>Taiyar hai: ${(r.blob.size/1e6).toFixed(1)} MB${r.note?'. '+r.note:''}</p><div class="btns"><button class="go" id="dl">Download karo</button><button id="sh" hidden>YouTube / Instagram par share</button>`);self.__last=r.blob;const file=new File([r.blob],fname(r.ext),{type:r.blob.type.split(';')[0]});if(navigator.canShare?.({files:[file]})){$('sh').hidden=false;$('sh').onclick=()=>navigator.share({files:[file],title:P.name}).catch(e=>{if(e.name!=='AbortError')toast('Share nahi hua. Download karke upload karo.')})}
     $('dl').onclick=()=>give(fname(r.ext),r.blob).catch(()=>toast('Download nahi hua. Phir se dabao.'));$('dx').addEventListener('close',()=>URL.revokeObjectURL(u),{once:true})
   }catch(e){console.error(e);done('<p>Video nahi ban paya. Computer par Chrome ya Edge mein 720p try karo.</p><div class="btns">')}}
@@ -251,7 +252,9 @@ async function realtime(c,frame,N,fps,mixd,prog){ // older browsers: record whil
 
 /* ----- install as an app ----- */
 let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('inst').hidden=false});$('inst').onclick=async()=>{await ask?.prompt();ask=null;$('inst').hidden=true};
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator){let used=false;addEventListener('pointerdown',()=>used=true,{once:true,capture:true});navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // one early reload on the first visit turns on the faster voice (Chrome, Edge); never after the visitor has started
+  navigator.serviceWorker.ready.then(async()=>{if(self.crossOriginIsolated||!self.isSecureContext||!('credentialless'in HTMLIFrameElement.prototype))return;await new Promise(r=>setTimeout(r,300));if(used||!navigator.serviceWorker.controller)return;try{if(sessionStorage.kpR)return;sessionStorage.kpR=1}catch(e){return}location.reload()})}
 
 /* ----- start ----- */
 const fontsReady=Promise.race([Promise.all(['600','800'].map(w=>document.fonts.load(w+' 40px "Baloo 2"','Aa हिन्दी'))),new Promise(r=>setTimeout(r,6000))]).catch(()=>{});
@@ -259,5 +262,6 @@ fontsReady.then(()=>{if(P){pk='';ui()}});
 new ResizeObserver(()=>{if(P){size();draw()}}).observe($('wrap'));
 addEventListener('visibilitychange',()=>{if(document.hidden&&P)save()});
 (async()=>{let p;try{const id=localStorage.kpLast;if(id)p=await tx('readonly',s=>s.get(id))}catch(e){}if(p)load(p.P,p.A);else load(TEMPLATES.story[2]())})();
+self.KP={load(p,a){save();load(p,a);store()},async make(k,prog){cancel=false;const r=await encode(k,prog);if(r)LIMIT.done(P.id,total());return r},id:()=>P.id,sec:()=>total(),stop(){cancel=true},give,fname,toast,toURL,halt:stop};
 self.__kp={encode,get P(){return P},goto(i,x){si=i;t=x;sel=null;ui()}};
 }
