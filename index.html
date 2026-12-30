@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<title>Kathputli Studio</title>
+<meta name="description" content="Free 2D cartoon animation maker. Browser mein character, Hindi/English text aur apni awaaz se Shorts, Reels aur YouTube video banao. Login nahi, watermark nahi.">
+<meta property="og:title" content="Kathputli Studio: free 2D animation maker"><meta property="og:description" content="Phone ya computer par cartoon video banao. Login nahi, watermark nahi.">
+<meta property="og:image" content="https://ayushkumar03206-max.github.io/kathputli-studio/icon-512.png">
+<meta name="theme-color" content="#7a1035"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffdbe7;--card:#fff;--ink:#2a1020;--soft:#6f4a5c;--pink:#c2185b;--deep:#7a1035;--gold:#ffc400;--line:#f3bfd1;--tint:#fff0f5;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.4 "Baloo 2","Noto Sans Devanagari",system-ui,sans-serif;color-scheme:light;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:var(--tint);border-radius:10px;min-height:38px;padding:5px 12px;font-weight:600}
+button:hover{background:#ffd3e2}button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--pink);color:#fff}button.go:hover{background:#a01249}
+button.on,button[aria-pressed=true]{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid #00796b;outline-offset:2px}
+input[type=text],input[type=number],select,textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:6px 9px;min-height:38px;font-size:16px}
+input[type=range]{width:100%;accent-color:var(--pink);min-height:28px}
+input[type=color]{width:46px;height:38px;padding:2px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--pink)}
+h2{font-size:17px;line-height:1.2;margin:0 0 8px;font-weight:700}
+p{margin:0 0 8px}.soft{color:var(--soft);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template:auto minmax(0,1fr) auto/312px minmax(0,1fr) 292px;grid-template-areas:"head head head" "tools stage props" "time time time";height:100dvh}
+header{grid-area:head;background:var(--deep);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 14px;--claude-color:#fff;--claude-background:transparent}
+header h1{font-size:21px;line-height:1;margin:0 6px 0 0;font-weight:800;display:flex;align-items:center;gap:8px}
+header button{background:rgba(255,255,255,.14);color:#fff}header button:hover{background:rgba(255,255,255,.28)}
+header button.go{background:var(--gold);color:var(--ink)}header button.go:hover{background:#ffd54f}
+#pname{width:180px;background:rgba(255,255,255,.14);color:#fff;border-color:transparent}
+.seg{display:flex;gap:2px;background:rgba(0,0,0,.25);border-radius:12px;padding:2px}.seg button{background:none;min-height:34px;padding:3px 10px}.seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.sp{flex:1}
+#tools{grid-area:tools;background:var(--card);display:flex;flex-direction:column;overflow:hidden}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px;background:var(--tint)}#tabs button{background:#fff;padding:4px}
+#tabs button[aria-pressed=true]{background:var(--pink);color:#fff}
+#panel{padding:12px;overflow:auto;flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;margin-bottom:14px}
+.grid button{padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;line-height:1.15}
+.grid canvas{width:100%;border-radius:7px;display:block}.grid.big{grid-template-columns:repeat(2,1fr)}
+#stage{grid-area:stage;display:flex;flex-direction:column;align-items:center;padding:12px;gap:8px;overflow:hidden}
+#wrap{flex:1;width:100%;display:grid;place-items:center;min-height:0}
+#cv{background:#fff;border-radius:6px;box-shadow:0 10px 34px rgba(122,16,53,.28);touch-action:none;display:block}
+#play{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}#play button:not(.go):not([aria-pressed=true]){background:#fff}
+#clock{font-variant-numeric:tabular-nums;font-weight:700;min-width:104px;text-align:center}
+#props{grid-area:props;background:var(--card);padding:12px;overflow:auto}
+.f{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:4px 8px;margin-bottom:7px;font-size:14px}.f>label,.f>span{line-height:1.15}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px}.acts button{padding:3px;font-size:13px;line-height:1.1}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}.chips button{font-size:13px;min-height:32px;padding:2px 9px}
+hr{border:0;border-top:1.5px solid var(--line);margin:12px 0}
+#time{grid-area:time;background:#fff;border-top:4px solid var(--gold);padding:8px 14px 10px}
+#scenes{display:flex;gap:8px;overflow-x:auto;align-items:center;padding-bottom:6px}
+#scenes>div{flex:none;display:flex;align-items:center;gap:6px;background:var(--tint);border-radius:10px;padding:4px 8px 4px 4px;cursor:pointer}
+#scenes>div.on{background:var(--gold)}#scenes canvas{height:44px;border-radius:5px;display:block}
+#scenes button{min-height:34px;flex:none}#scenes>div button{padding:0 9px;background:rgba(255,255,255,.75)}
+#tl{position:relative;height:176px;overflow-y:auto;overflow-x:hidden;border-radius:8px;background:var(--tint);touch-action:pan-y}
+#ruler{position:sticky;top:0;height:24px;background:#ffd3e2;z-index:3;cursor:ew-resize;touch-action:none;margin-left:112px}
+#ruler span{position:absolute;top:2px;font-size:13px;color:var(--soft);padding-left:4px;border-left:1.5px solid var(--soft);line-height:20px;pointer-events:none}
+.row{position:relative;height:32px;display:flex;border-bottom:1px solid #fff}
+.row>button{width:112px;flex:none;min-height:0;border-radius:0;text-align:left;font-size:13px;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none}.row.on>button{background:var(--ink);color:#fff}
+.lane{position:relative;flex:1}
+.bar{position:absolute;top:3px;bottom:3px;border-radius:7px;background:var(--c);cursor:grab;touch-action:none;color:#fff}
+.row.on .bar{outline:2.5px solid var(--ink)}
+.bar i{position:absolute;top:0;bottom:0;width:12px;cursor:ew-resize;background:rgba(0,0,0,.22);border-radius:7px}.bar i:first-child{left:0}.bar i:last-child{right:0}
+.bar b{position:absolute;top:7px;width:11px;height:11px;margin-left:-5px;background:#fff;border-radius:2px;transform:rotate(45deg);pointer-events:none}.bar b.k{border-radius:50%;background:var(--gold)}
+#head{position:absolute;top:0;width:2.5px;background:var(--pink);z-index:4;pointer-events:none}#head::before{content:"";position:absolute;top:0;left:-6px;width:15px;height:15px;background:var(--pink);border-radius:3px 3px 9px 9px}
+dialog{border:0;border-radius:18px;padding:20px;width:min(520px,94vw);color:var(--ink);background:#fff}dialog::backdrop{background:rgba(42,16,32,.6)}
+dialog h2{font-size:24px}dialog video{max-height:44vh;max-width:100%;display:block;margin:0 auto 12px;border-radius:10px;background:#000}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+progress{width:100%;height:18px;accent-color:var(--pink)}
+.proj{display:flex;gap:8px;align-items:center;margin-bottom:6px}.proj button:first-child{flex:1;text-align:left}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 18px;z-index:20;max-width:92vw;font-weight:600}
+@media(max-width:1080px){
+#app{height:auto;grid-template:auto auto auto auto/minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "stage stage" "time time" "tools props"}
+#stage{height:58dvh;min-height:380px}#panel,#props{overflow:visible}}
+@media(max-width:620px){#app{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "stage" "time" "props" "tools"}#pname{width:130px}.sp{display:none}button{min-height:42px}.row>button{width:84px}#ruler{margin-left:84px}}
+</style>
+<div id="app">
+<header>
+ <h1><svg width="28" height="32" viewBox="0 0 28 32" aria-hidden="true"><path d="M2 2h24M7 2v10M21 2v10M14 2v5" stroke="#ffc400" stroke-width="2" fill="none"/><circle cx="14" cy="12" r="5.500" fill="#ffb38a"/><path d="M8 11c0-6 12-6 12 0-4-2-8-2-12 0z" fill="#2a1020"/><path d="M9 18h10l4 11H5z" fill="#ff4f8b"/><path d="M9 19L6 12M19 19l3-7" stroke="#ffb38a" stroke-width="3" stroke-linecap="round"/></svg>Kathputli Studio</h1>
+ <input type="text" id="pname" aria-label="Project ka naam" maxlength="60">
+ <div class="seg" id="ratio" role="group" aria-label="Video size"><button data-r="9:16">Shorts 9:16</button><button data-r="16:9">YouTube 16:9</button><button data-r="1:1">Post 1:1</button></div>
+ <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button>
+ <span class="sp"></span>
+ <button id="projects">Mere projects</button><button id="inst" hidden>App install karo</button>
+ <button class="go" id="export">Video banao</button>
+</header>
+<main id="stage"><div id="wrap"><canvas id="cv" width="540" height="960" tabindex="0" aria-label="Video preview. Cheez ko pakad kar khisakao."></canvas></div>
+ <div id="play"><button id="toStart">Shuru se</button><button class="go" id="pp">Chalao</button><span id="clock"></span><button id="safe" aria-pressed="false" title="Shorts/Reels ke buttons jahan aate hain">Safe area</button></div></main>
+<section id="tools" aria-label="Cheezein jodo"><div id="tabs"></div><div id="panel"></div></section>
+<aside id="props" aria-label="Settings"></aside>
+<section id="time" aria-label="Timeline"><div id="scenes"></div><div id="tl"><div id="ruler"></div><div id="rows"></div><div id="head"></div></div></section>
+</div>
+<dialog id="dx" aria-labelledby="dxh"><h2 id="dxh">Video banao</h2><div id="dxb"></div></dialog>
+<dialog id="dp" aria-labelledby="dph"><h2 id="dph">Mere projects</h2><p class="soft">Project isi browser mein apne aap save hota hai. Dusre computer ke liye file download karke rakho.</p><div id="plist"></div><div class="btns"><button class="go" id="newp">Naya khaali project</button><button id="savef">File mein save</button><button id="openf">File kholo</button><button id="dpx">Band karo</button></div></dialog>
+<input type="file" id="fimg" accept="image/*" hidden><input type="file" id="faud" accept="audio/*" hidden><input type="file" id="fproj" accept=".json,application/json" hidden>
+<div id="toast" role="status" hidden></div>
+<script src="mp4-muxer.js" defer></script>
+<script src="draw.js" defer></script>
+<script src="templates.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
